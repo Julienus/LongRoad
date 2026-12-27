@@ -32,29 +32,6 @@ jobs:
           cp target/release/${{ matrix.exe }} README.md paquet/
           cp assets/histoire/* paquet/histoire/
           cp assets/polices/LICENCE-EBGaramond.txt paquet/
-      - name: Lancer le jeu et prendre des captures
-        if: runner.os == 'Windows'
-        shell: pwsh
-        timeout-minutes: 15
-        run: |
-          $env:LR_ESSAI = "titre,depart,feu"
-          $env:WGPU_BACKEND = "dx12"
-          New-Item -ItemType Directory -Force captures, /tmp/plans | Out-Null
-          Push-Location captures
-          $p = Start-Process ../paquet/longue-route.exe -PassThru -RedirectStandardOutput sortie.txt -RedirectStandardError erreurs.txt
-          $fini = $p.WaitForExit(600000)
-          if (-not $fini) { $p.Kill() }
-          Pop-Location
-          Copy-Item /tmp/plans/* captures/
-          Get-Content captures/sortie.txt, captures/erreurs.txt
-          Get-ChildItem -Recurse captures, paquet
-          if (-not $fini) { throw "le jeu ne s'est pas terminé" }
-          if ($p.ExitCode -ne 0) { throw "le jeu a quitté avec le code $($p.ExitCode)" }
-      - if: always() && runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
-        with:
-          name: captures-windows
-          path: captures
       - uses: actions/upload-artifact@v4
         with:
           name: La-Longue-Route-${{ matrix.nom }}
@@ -90,6 +67,37 @@ jobs:
         with:
           name: La-Longue-Route-Android
           path: La-Longue-Route.apk
+
+  essai-windows:
+    needs: construire
+    if: ${{ !cancelled() }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: La-Longue-Route-Windows
+          path: jeu
+      - name: Lancer le jeu et prendre des captures
+        shell: pwsh
+        run: |
+          $env:LR_ESSAI = "titre,depart,feu"
+          $env:WGPU_BACKEND = "dx12"
+          New-Item -ItemType Directory -Force captures, /tmp/plans | Out-Null
+          $p = Start-Process jeu/longue-route.exe -PassThru -RedirectStandardOutput captures/sortie.txt -RedirectStandardError captures/erreurs.txt
+          $fini = $p.WaitForExit(1500000)
+          if (-not $fini) { $p.Kill() }
+          Copy-Item /tmp/plans/* captures/
+          Get-Content captures/sortie.txt, captures/erreurs.txt
+          Get-ChildItem captures
+          if (-not $fini) { throw "le jeu ne s'est pas terminé" }
+          if ($p.ExitCode -ne 0) { throw "le jeu a quitté avec le code $($p.ExitCode)" }
+          if ((Get-ChildItem captures/*.png).Count -ne 3) { throw "il manque des captures" }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-windows
+          path: captures
 
   publier:
     needs: [construire, android]
