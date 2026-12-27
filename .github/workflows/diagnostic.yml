@@ -1,0 +1,56 @@
+name: Diagnostic Windows
+on:
+  push:
+    branches: [diagnostic-windows]
+permissions:
+  contents: read
+jobs:
+  essai:
+    strategy:
+      fail-fast: false
+      matrix:
+        rendu: [dx12-fxc, dx12-dxc, vulkan]
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download essai -R ${{ github.repository }} -p "*Windows.zip"
+          Expand-Archive La-Longue-Route-Windows.zip .
+          cd La-Longue-Route-Windows
+          $env:WGPU_BACKEND = "dx12"
+          if ("${{ matrix.rendu }}" -eq "dx12-dxc") {
+            gh release download -R microsoft/DirectXShaderCompiler -p "dxc_*.zip" -O dxc.zip
+            Expand-Archive dxc.zip dxc
+            Copy-Item dxc/bin/x64/*.dll .
+          }
+          if ("${{ matrix.rendu }}" -eq "vulkan") {
+            $env:WGPU_BACKEND = "vulkan"
+            gh release download -R pal1000/mesa-dist-win -p "*release-msvc.7z" -O mesa.7z
+            7z x mesa.7z -omesa | Out-Null
+            $env:VK_DRIVER_FILES = (Get-ChildItem -Recurse mesa -Filter "lvp_icd.x86_64.json").FullName
+            "pilote : $env:VK_DRIVER_FILES"
+            gh release download -R KhronosGroup/Vulkan-Loader -p "*" -D loader 2>$null
+            Test-Path C:/Windows/System32/vulkan-1.dll
+          }
+          $env:LR_ESSAI = "titre,depart,feu"
+          $env:RUST_LOG = "info,bevy_render=debug,wgpu_hal=info"
+          New-Item -ItemType Directory -Force /tmp/plans | Out-Null
+          $p = Start-Process ./longue-route.exe -PassThru -RedirectStandardOutput o.txt -RedirectStandardError e.txt
+          for ($i = 0; $i -lt 42; $i++) {
+            if ($p.WaitForExit(10000)) { break }
+            $p.Refresh()
+            "$($i*10+10) s : cpu $([int]$p.CPU) s, mem $([int]($p.WorkingSet64/1MB)) Mo, images $((Get-ChildItem /tmp/plans).Count), scènes $((Get-Content o.txt).Count), répond $($p.Responding)"
+          }
+          "terminé : $($p.HasExited) code $($p.ExitCode)"
+          if (-not $p.HasExited) { $p.Kill(); Start-Sleep 2 }
+          Get-Content o.txt
+          Get-Content e.txt | Select-Object -Last 60
+          Add-Type -AssemblyName System.Drawing
+          foreach ($f in Get-ChildItem /tmp/plans/*.png) {
+            $a = [Drawing.Image]::FromFile($f.FullName); $b = New-Object Drawing.Bitmap $a, 800, 450
+            $m = New-Object IO.MemoryStream; $b.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
+            "IMAGE $($f.BaseName) $([Convert]::ToBase64String($m.ToArray()))"
+          }
