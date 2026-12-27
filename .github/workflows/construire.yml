@@ -1,0 +1,119 @@
+name: Construire le jeu
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  construire:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, nom: Windows, exe: longue-route.exe }
+          - { os: ubuntu-22.04, nom: Linux, exe: longue-route }
+          - { os: macos-latest, nom: Mac, exe: longue-route }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
+      - run: rustup update stable && rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - run: cargo test --release -p coeur
+      - run: cargo build --release
+      - shell: bash
+        run: |
+          mkdir -p paquet/histoire
+          cp target/release/${{ matrix.exe }} README.md paquet/
+          cp assets/histoire/* paquet/histoire/
+          cp assets/polices/LICENCE-EBGaramond.txt paquet/
+      - name: Lancer le jeu et prendre des captures
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $env:LR_ESSAI = "titre,depart,feu"
+          $env:WGPU_BACKEND = "dx12"
+          New-Item -ItemType Directory -Force captures, /tmp/plans | Out-Null
+          Push-Location captures
+          $p = Start-Process ../paquet/longue-route.exe -PassThru -RedirectStandardOutput sortie.txt -RedirectStandardError erreurs.txt
+          $fini = $p.WaitForExit(600000)
+          if (-not $fini) { $p.Kill() }
+          Pop-Location
+          Copy-Item /tmp/plans/* captures/
+          Get-Content captures/sortie.txt, captures/erreurs.txt
+          Get-ChildItem -Recurse captures, paquet
+          if (-not $fini) { throw "le jeu ne s'est pas terminé" }
+          if ($p.ExitCode -ne 0) { throw "le jeu a quitté avec le code $($p.ExitCode)" }
+      - if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-windows
+          path: captures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: La-Longue-Route-${{ matrix.nom }}
+          path: paquet
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable && rustup default stable && rustup target add aarch64-linux-android
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: android-${{ hashFiles('Cargo.lock') }}
+      - name: Compiler
+        run: |
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$BIN/aarch64-linux-android26-clang"
+          export CC_aarch64_linux_android="$BIN/aarch64-linux-android26-clang"
+          export CXX_aarch64_linux_android="$BIN/aarch64-linux-android26-clang++"
+          export AR_aarch64_linux_android="$BIN/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+          cargo build --release --lib --target aarch64-linux-android
+      - name: Emballer
+        run: |
+          OUTILS="$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)"
+          JAR="$(ls -d $ANDROID_HOME/platforms/android-*/android.jar | sort -V | tail -1)"
+          PATH="$OUTILS:$PATH" android/emballe.sh target/aarch64-linux-android/release/libjeu.so "$JAR" La-Longue-Route.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: La-Longue-Route-Android
+          path: La-Longue-Route.apk
+
+  publier:
+    needs: [construire, android]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: recu
+      - name: Mettre à jour la version d'essai
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir sortie
+          for nom in Windows Linux Mac; do
+            d="recu/La-Longue-Route-$nom"
+            [ -d "$d" ] || continue
+            chmod +x "$d"/longue-route* 
+            (cd recu && zip -qr "../sortie/La-Longue-Route-$nom.zip" "La-Longue-Route-$nom")
+          done
+          cp recu/La-Longue-Route-Android/*.apk sortie/ 2>/dev/null || true
+          ls -l sortie
+          gh release view essai >/dev/null 2>&1 || gh release create essai --prerelease --target "$GITHUB_SHA" --title "Version d'essai" --notes "Dernière construction automatique du jeu."
+          gh release upload essai sortie/* --clobber

@@ -1,0 +1,3 @@
+# Le .exe se lance sans installer le « Visual C++ Redistributable ».
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

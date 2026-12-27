@@ -1,0 +1,362 @@
+# LA LONGUE ROUTE — premier voyage : de Brumeval à Haute-Garde
+
+:: depart | quand=-50
+... 3
+*> Brumeval, avant le jour. Personne n'est sorti te dire au revoir.
+*> Du grain, du sel, des clous, de l'huile, du drap. Haute-Garde attend le tout avant la nuit.
+
+:: brancards | si=charge_prete
+*> Le bois est froid sous les paumes. La charrette pèse, puis elle suit.
+
+:: tour | quand=95
+*> Loin devant, au-dessus de la brume, une tour. C'est là-bas.
+... 4
+*> Elle a l'air proche. Elle ne l'est pas.
+
+:: croix | quand=243
+*> Une croix. Quelqu'un a gravé un nom, quelqu'un d'autre l'a gratté.
+
+:: boue | quand=362
+*> La terre boit les roues. Ici, il faut forcer.
+
+:: epave | quand=424
+*> Une autre charrette, l'essieu brisé. Elle est là depuis des années.
+... 3
+*> Rien dedans. Rien autour. On a dû finir à pied.
+
+:: silence1 | quand=545
+*> Tu t'aperçois que tu comptes tes pas.
+... 5
+*> Quelle heure peut-il être ? Le jour ne monte pas vraiment.
+
+# ---------- LA RENCONTRE ----------
+:: rencontre | quand=631
+MAUR> Hé. Doucement, je ne mords pas.
+MAUR> Je suis assis là depuis l'aube. Tu es la première âme qui passe.
+MAUR> J'ai cette caisse à porter à Haute-Garde. J'ai présumé de mon dos.
+? Il y a de la place. On la charge. => oui
+? Qu'est-ce qu'il y a dedans ? => dedans
+? Je suis déjà trop chargé. => non
+~ => muet
+
+:: muet
+MAUR> Tu ne dis rien. C'est une réponse, ou tu réfléchis ?
+? On la charge. => oui
+? Bonne route. => non
+~ => non
+
+:: dedans
+MAUR> Des outils. Des outils de maçon. Du fer, quoi.
+*> Il a répondu vite.
+! doute
+? Des outils. Bon. On la charge. => oui
+? C'est trop lourd pour moi. => non
+~ => muet
+
+:: oui
+! aide
+MAUR> Tu es quelqu'un de bien. Ou de fatigué. Merci.
+MAUR> Mets-la bas, et cale-la. Elle n'aime pas... Enfin, évite les secousses.
+
+:: non
+! refus
+MAUR> Je comprends. À ta place, j'aurais dit pareil.
+MAUR> La nuit tombe vite, là-haut. Ne t'arrête pas trop longtemps.
+
+:: chargee | si=aide caisse_chargee !en_route
+! compagnon
+! en_route
+MAUR> Voilà. Je m'appelle Maur.
+MAUR> Je marche lentement, mais je pousse bien. Quand ça monte, tu verras.
+
+# ---------- SUR LA ROUTE, AVEC MAUR ----------
+:: route1 | quand=705 | si=en_route
+MAUR> Tu fais cette route souvent ?
+? Toutes les lunes. => route_souvent
+? C'est la première fois. => route_premiere
+~ => route_rien
+
+:: route_souvent
+MAUR> Alors tu connais ceux du bord du chemin. Moi, je n'étais jamais sorti de ma vallée.
+MAUR> Quarante ans à regarder la même colline. Je croyais que le monde s'arrêtait derrière.
+=> route1_suite
+
+:: route_premiere
+MAUR> Moi aussi. À mon âge, c'est ridicule.
+MAUR> Quarante ans à regarder la même colline. Je croyais que le monde s'arrêtait derrière.
+=> route1_suite
+
+:: route_rien
+MAUR> Tu n'es pas bavard. Ça ne me gêne pas. Je parle pour deux.
+MAUR> Ma femme disait que je parlais pour couvrir le silence. Elle n'avait pas tort.
+=> route1_suite
+
+:: route1_suite
+... 6
+MAUR> Il y a un gué, plus bas. L'eau est froide, mais elle n'est pas haute.
+MAUR> Garde le sel au sec, si tu peux.
+
+:: gue | quand=872 | si=en_route
+MAUR> Droit devant, sans t'arrêter. Au milieu, on perd l'élan et on y reste.
+
+:: gue_seul | quand=872 | si=!en_route
+*> Le gué. L'eau noire passe entre les pierres sans faire de bruit.
+
+:: apres_gue | quand=935 | si=en_route
+MAUR> Voilà. J'ai de l'eau jusque dans les os.
+? Ta caisse. Elle tinte quand on roule. => tinte
+? On s'en est bien sortis. => bien_sortis
+~ => laisse_dire
+
+:: tinte
+! doute
+... 2
+MAUR> Le fer sur le fer. C'est un bruit de rien.
+*> Ce n'est pas un bruit de fer. C'est une note.
+
+:: bien_sortis
+! confiance+1
+MAUR> On ? Oui. On. C'est bien, ce mot.
+
+:: laisse_dire
+*> Dans la caisse, quelque chose vibre encore un peu. Il pose la main dessus, et ça se tait.
+
+:: montee1 | quand=1035 | si=en_route
+MAUR> Ça commence à grimper. Je passe derrière.
+... 8
+MAUR> Quand j'étais gosse, je croyais que les vieux marchaient lentement par sagesse.
+MAUR> C'est les genoux. C'est juste les genoux.
+
+# ---------- LE HAMEAU BRÛLÉ ----------
+:: hameau_seul | quand=1150 | si=!en_route
+*> Des murs sans toit. Ça sent encore la cendre, après tout ce temps.
+... 5
+*> Au milieu, une petite tour de bois, noire. Il manque quelque chose en haut.
+
+:: hameau | quand=1140 | si=en_route
+*> Maur ne parle plus.
+... 9
+*> Des murs sans toit. Il les regarde un par un, comme on compte des visages.
+? Tu connais cet endroit ? => connais
+? Continuer sans rien dire. => respecte
+~ => respecte
+
+:: connais
+MAUR> C'était Ombrelle. Vingt-deux feux. Un four, une chapelle.
+MAUR> On m'a raconté. Le feu est venu la nuit. Personne n'a été prévenu.
+*> « On m'a raconté. »
+! doute
+
+:: respecte
+! confiance+1
+... 7
+MAUR> Merci de ne pas avoir demandé.
+
+# Scène fragile : si la charrette coupe la parole à Maur, il se referme.
+:: confidence | quand=1300 | si=en_route | fragile=confidence_perdue
+MAUR> Il y a une chose que je voudrais te dire. Pendant que tu regardes la route.
+... 3
+MAUR> J'avais un métier, là-bas. Un seul geste, matin et soir. Et la nuit, s'il fallait.
+MAUR> Tout le village dormait tranquille parce que je ne dormais pas.
+! confiance+1
+! metier
+... 3
+MAUR> Voilà. Je te dirai le reste quand on sera assis.
+
+:: confidence_perdue
+... 3
+? Tu disais ? => perdue2
+? Se taire. => perdue2
+~ => perdue2
+
+:: perdue2
+MAUR> Rien. Regarde ta route, le vide est à droite.
+
+:: col_seul | quand=1330 | si=!en_route
+*> Le vide, à droite. Le vent monte de là comme une respiration.
+... 6
+*> À deux, on aurait parlé pour ne pas y penser.
+
+:: approche_camp | quand=1488 | si=en_route !camp
+MAUR> Il y a un feu, là. Des gens l'ont laissé pour les suivants. On fait ça, par ici.
+MAUR> Asseyons-nous. La nuit tombe, et mes jambes aussi.
+
+:: approche_camp_seul | quand=1488 | si=!en_route !camp
+*> Un feu, au bord du chemin. On l'a laissé brûler pour celui qui viendrait après.
+
+:: camp_saute | quand=1585 | si=en_route !camp
+MAUR> On ne s'arrête pas. Bon.
+*> Il se retourne deux fois vers le feu.
+
+# ---------- LA VEILLÉE ----------
+:: veillee_seul | si=camp !en_route
+*> Tu t'assieds. La chaleur fait mal aux doigts, puis elle fait du bien.
+... 5
+*> Il y a deux pierres plates près du feu. Tu regardes celle qui est vide.
+... 5
+! veillee_finie
+
+:: veillee | si=camp en_route
+*> Le feu prend. Pendant un moment, aucun de vous deux ne parle.
+... 5
+MAUR> Mange, il me reste du pain. Il est dur, mais il est honnête.
+... 4
+*> Il regarde la charrette. Il regarde la caisse.
+? Ce ne sont pas des outils. => vrai_question
+? Parle-moi de ta femme. => femme
+? Regarder le feu. => feu
+~ => feu
+
+:: femme
+! confiance+1
+MAUR> Isaut. Elle chantait faux et elle chantait tout le temps.
+MAUR> Elle dormait quand le feu est venu. Tout le monde dormait.
+=> aveu
+
+:: feu
+... 6
+MAUR> Tu ne poses jamais de questions. Je crois que c'est pour ça que je vais répondre.
+=> aveu
+
+:: vrai_question
+MAUR> Non.
+... 4
+=> aveu
+
+:: aveu
+! verite
+MAUR> C'est une cloche. La cloche d'Ombrelle.
+MAUR> J'étais le sonneur. S'il y avait un danger la nuit, je devais sonner. C'était tout ce qu'on me demandait.
+... 4
+MAUR> Ce soir-là, j'avais bu. J'ai vu la lueur et j'ai cru que c'était l'aube.
+... 6
+? Tu ne pouvais pas savoir. => pardon
+? Et tu la portes à Haute-Garde. => porte
+? Ne rien dire. => reste
+~ => reste
+
+:: pardon
+MAUR> Si. Je pouvais. Ne m'enlève pas ça, c'est tout ce que j'ai.
+MAUR> Mais c'est gentil.
+=> fin_veillee
+
+:: porte
+! confiance+1
+MAUR> Ils ont une tour et pas de cloche. J'ai pensé qu'elle pourrait servir à quelqu'un.
+MAUR> Et que je n'aurais plus à l'entendre.
+=> fin_veillee
+
+:: reste
+! confiance+1
+*> Tu remets une branche dans le feu. Il hoche la tête, comme si tu avais parlé.
+=> fin_veillee
+
+:: fin_veillee
+... 5
+MAUR> Allons. Il reste une descente. Retiens bien la charrette, de nuit elle est traître.
+! veillee_finie
+
+# ---------- LA NUIT ----------
+:: nuit1 | quand=1660 | si=en_route verite
+MAUR> On la voit mieux, la tour, avec le feu en haut.
+... 7
+MAUR> Tu crois qu'on peut poser une chose quelque part, et repartir sans elle ?
+? Oui. => nuit_oui
+? Non. Mais on peut la porter à deux. => nuit_deux
+~ => nuit_rien
+
+:: nuit_oui
+MAUR> Tu mens bien. Merci.
+
+:: nuit_deux
+! confiance+1
+MAUR> ...
+MAUR> Tu devrais parler plus souvent.
+
+:: nuit_rien
+*> La question marche un moment avec vous, puis elle reste en arrière.
+
+:: nuit1b | quand=1660 | si=en_route !verite
+*> Maur marche une main sur la caisse, comme on tient un enfant près d'un puits.
+
+:: nuit_seul | quand=1660 | si=!en_route
+*> Il fait nuit. La tour a un feu en haut, maintenant. Elle est enfin aussi proche qu'elle en a l'air.
+
+:: portes | quand=1870 | si=en_route
+MAUR> Voilà les murs. Tu entends ? Des gens. Des gens qui dorment.
+
+# ---------- LA CAISSE PERDUE ----------
+:: perdue | si=en_route caisse_perdue
+MAUR> Attends. Attends ! La caisse.
+MAUR> Elle est restée derrière. Je ne peux pas la laisser. Pas elle.
+? On y retourne. => perdue_oui
+? On n'a plus le temps. => perdue_non
+~ => perdue_non
+
+:: perdue_oui
+! confiance+1
+MAUR> Merci. Elle ne doit pas être loin.
+
+:: perdue_non
+MAUR> Alors c'est ici que je m'arrête. Ne fais pas cette tête. Tu m'as mené loin.
+! maur_part
+! abandon
+*> Il repart en arrière, seul, vers le bas de la route. Il ne se retourne pas.
+
+# ---------- INCIDENTS (ils coupent la parole) ----------
+:: incident_corde | si=en_route !maur_part
+MAUR> La corde ! La corde a lâché, arrête-toi !
+
+:: incident_chute | si=en_route !maur_part
+MAUR> Holà ! On sème des affaires derrière nous !
+
+:: incident_bascule | si=en_route !maur_part
+MAUR> Attention ! ... Rien de cassé ? Toi, je veux dire. Le reste, on ramassera.
+
+# ---------- L'ARRIVÉE ----------
+:: fin_a | si=arrive en_route verite caisse_chargee !abandon
+*> Haute-Garde. On ouvre la porte sans poser de question.
+... 3
+MAUR> C'est ici que je descends, comme on dit.
+*> Il pose les deux mains sur la caisse, et il attend un peu avant de la soulever.
+... 4
+*> Plus tard, alors qu'on compte tes sacs, une note tombe de la tour. Une seule, très claire.
+*> Tout autour, dans les maisons, les gens dorment tranquilles.
+... 4
+! fin
+
+:: fin_b | si=arrive en_route !verite caisse_chargee !abandon
+*> Haute-Garde. On ouvre la porte sans poser de question.
+MAUR> Merci pour la place. Tu ne m'as pas demandé grand-chose. J'aurais peut-être dû parler.
+*> Il emporte la caisse contre lui. Dans l'ombre du porche, elle rend un son.
+... 4
+*> Ce n'étaient pas des outils. Tu le savais, je crois.
+... 3
+! fin
+
+:: fin_c | si=arrive en_route !caisse_chargee !abandon
+*> Haute-Garde. On ouvre la porte.
+*> Maur reste dehors. Il regarde la route, dans le noir, là où sa caisse est restée.
+MAUR> Entre, toi. Moi, j'ai encore à marcher.
+... 4
+! fin
+
+:: fin_d | si=arrive abandon
+*> Haute-Garde. On ouvre la porte. Tu es seul, et on ne s'en étonne pas.
+... 4
+*> Loin derrière, dans la vallée, une cloche sonne. Une fois. Puis plus rien.
+... 3
+! fin
+
+:: fin_e | si=arrive refus
+*> Haute-Garde. On ouvre la porte, on compte tes sacs, on te paie.
+... 4
+*> Au milieu de la nuit, très loin dans la vallée, une cloche sonne. Une fois.
+*> Il n'y a pourtant plus de village, par là-bas.
+... 3
+! fin
+
+:: fin_f | si=arrive !en_route !refus
+*> Haute-Garde. On ouvre la porte, on compte tes sacs, on te paie.
+... 3
+! fin

@@ -1,0 +1,31 @@
+[package]
+name = "longue-route"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "jeu"
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+bevy = { version = "0.20.1", default-features = false, features = [
+    "default_app", "default_platform", "3d_api", "bevy_render", "bevy_core_pipeline",
+    "bevy_anti_alias", "bevy_pbr", "bevy_post_process", "bevy_ui", "bevy_ui_render",
+    "bevy_audio", "wav",
+] }
+coeur = { path = "coeur" }
+
+[profile.release]
+opt-level = 2
+debug = false
+strip = true
+codegen-units = 16
+
+[lints.rust]
+dead_code = "allow"
+
+[workspace]
+members = ["coeur"]
+
+[target.'cfg(target_os = "android")'.dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["android-native-activity"] }
